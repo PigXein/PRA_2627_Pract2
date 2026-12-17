@@ -1,0 +1,148 @@
+#ifndef BSTREE_H
+#define BSTREE_H
+
+#include <ostream>
+#include <stdexcept>
+#include "BSNode.h"
+
+template <typename T>
+class BSTree {
+    private:
+        int nelem;          // número de elementos
+        BSNode<T>* root;    // nodo raíz
+
+        // ---------- Búsqueda ----------
+        BSNode<T>* search(BSNode<T>* n, T e) const {
+            if (n == nullptr) {
+                throw std::runtime_error("Elemento no encontrado");
+            } else if (n->elem < e) {
+                return search(n->right, e);
+            } else if (n->elem > e) {
+                return search(n->left, e);
+            } else {
+                return n;
+            }
+        }
+
+        // ---------- Inserción ----------
+        BSNode<T>* insert(BSNode<T>* n, T e) {
+            if (n == nullptr) {
+                return new BSNode<T>(e);
+            } else if (n->elem == e) {
+                throw std::runtime_error("Elemento duplicado");
+            } else if (n->elem < e) {
+                n->right = insert(n->right, e);
+            } else {
+                n->left = insert(n->left, e);
+            }
+            return n;
+        }
+
+        // ---------- Recorrido inorden ----------
+        void print_inorder(std::ostream &out, BSNode<T>* n) const {
+            if (n != nullptr) {
+                print_inorder(out, n->left);
+                out << n->elem << " ";
+                print_inorder(out, n->right);
+            }
+        }
+
+        // ---------- Eliminación ----------
+        BSNode<T>* remove(BSNode<T>* n, T e) {
+            if (n == nullptr) {
+                throw std::runtime_error("Elemento no encontrado");
+            } else if (n->elem < e) {
+                n->right = remove(n->right, e);
+            } else if (n->elem > e) {
+                n->left = remove(n->left, e);
+            } else {
+                // Encontrado
+                if (n->left != nullptr && n->right != nullptr) {
+                    // Dos hijos: se sustituye por el máximo del subárbol izquierdo
+                    n->elem = max(n->left);
+                    n->left = remove_max(n->left);
+                } else {
+                    // Uno o ningún hijo
+                    BSNode<T>* hijo;
+                    if (n->left != nullptr) {
+                        hijo = n->left;
+                    } else {
+                        hijo = n->right;
+                    }
+                    delete n;
+                    return hijo;
+                }
+            }
+            return n;
+        }
+
+        T max(BSNode<T>* n) const {
+            if (n == nullptr) {
+                throw std::runtime_error("Elemento no encontrado");
+            } else if (n->right != nullptr) {
+                return max(n->right);
+            } else {
+                return n->elem;
+            }
+        }
+
+        BSNode<T>* remove_max(BSNode<T>* n) {
+            if (n->right == nullptr) {
+                BSNode<T>* izq = n->left;
+                delete n;
+                return izq;
+            } else {
+                n->right = remove_max(n->right);
+                return n;
+            }
+        }
+
+        // ---------- Destrucción ----------
+        void delete_cascade(BSNode<T>* n) {
+            if (n != nullptr) {
+                delete_cascade(n->left);
+                delete_cascade(n->right);
+                delete n;
+            }
+        }
+
+    public:
+        BSTree() {
+            root = nullptr;
+            nelem = 0;
+        }
+
+        ~BSTree() {
+            delete_cascade(root);
+        }
+
+        int size() const {
+            return nelem;
+        }
+
+        T search(T e) const {
+            BSNode<T>* nodo = search(root, e);
+            return nodo->elem;
+        }
+
+        T operator[](T e) const {
+            return search(e);
+        }
+
+        void insert(T e) {
+            root = insert(root, e);
+            nelem++;
+        }
+
+        void remove(T e) {
+            root = remove(root, e);
+            nelem--;
+        }
+
+        friend std::ostream& operator<<(std::ostream &out, const BSTree<T> &bst) {
+            bst.print_inorder(out, bst.root);
+            return out;
+        }
+};
+
+#endif

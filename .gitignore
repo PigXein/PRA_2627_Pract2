@@ -1,0 +1,11 @@
+# Archivos de VS Code
+.vscode/
+*.vc.db
+
+# Archivos compilados
+*.o
+*.out
+*.exe
+
+# Archivos temporales
+*.tmp
